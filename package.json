@@ -1,0 +1,14 @@
+{
+  "name": "eodi",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node --disable-warning=ExperimentalWarning test/serve.mjs",
+    "test": "node --disable-warning=ExperimentalWarning test/browser.test.mjs"
+  },
+  "dependencies": { "dompurify": "^3", "marked": "^16" },
+  "devDependencies": { "esbuild": "^0.28", "puppeteer-core": "^24" }
+}
