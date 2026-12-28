@@ -2,3 +2,4 @@ node_modules
 dist
 .hallmark
 once.jsonc
+.wrangler
