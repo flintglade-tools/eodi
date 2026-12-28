@@ -1,14 +1,15 @@
 import { PLACES } from './places.mjs';
-import { page, placesJson, llms, ORIGIN } from './page.mjs';
+import { page, zipPage, placesJson, llms, ORIGIN } from './page.mjs';
 import css from '../dist/style.css' with { type: 'text' };
 import app from '../dist/app.js' with { type: 'text' };
 import keep from '../dist/keep.js' with { type: 'text' };
+import count from '../dist/count.js' with { type: 'text' };
 import icon from '../site/icon.svg' with { type: 'text' };
 import og from '../site/og.png';
 
 const UA = `eodi-check/1.0 (+${ORIGIN})`;
 const INDEXNOW = '5d0c7a1f4be94c0e8a6e2b7f93d1c846';
-const EVENTS = new Set(['new', 'visit', 'view', 'zip', 'zipfail', 'save', 'copy', 'go', 'done']);
+const EVENTS = new Set(['new', 'visit', 'view', 'read', 'zip', 'zipfail', 'save', 'copy', 'go', 'done']);
 const ids = new Set(PLACES.map(p => p.id));
 const kst = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
 
@@ -54,6 +55,7 @@ async function hit(req, env) {
   await env.DB.prepare('INSERT INTO hits (day, event, detail, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, event, detail) DO UPDATE SET n = n + 1').bind(kst(), b.e, detail).run();
 }
 
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 const send = (body, type, age = 300, more = {}) => new Response(body, { headers: { 'content-type': type, 'cache-control': `public, max-age=${age}`, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', ...more } });
 
 export default {
@@ -62,7 +64,9 @@ export default {
     if (req.method === 'POST' && pathname === '/hit') { await hit(req, env).catch(() => {}); return new Response(null, { status: 204 }); }
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405 });
     switch (pathname) {
-      case '/': return send(page(await states(env)), 'text/html; charset=utf-8', 60, { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'" });
+      case '/': return send(page(await states(env)), 'text/html; charset=utf-8', 60, { 'content-security-policy': CSP });
+      case '/zip': return send(zipPage(), 'text/html; charset=utf-8', 300, { 'content-security-policy': CSP });
+      case '/count.js': return send(count, 'text/javascript; charset=utf-8');
       case '/style.css': return send(css, 'text/css; charset=utf-8');
       case '/app.js': return send(app, 'text/javascript; charset=utf-8');
       case '/keep.js': return send(keep, 'text/javascript; charset=utf-8');
@@ -71,7 +75,7 @@ export default {
       case '/places.json': return send(JSON.stringify(placesJson(await states(env), Date.now()), null, 1), 'application/json; charset=utf-8', 300, { 'access-control-allow-origin': '*' });
       case '/llms.txt': return send(llms(await states(env), Date.now()), 'text/plain; charset=utf-8');
       case '/robots.txt': return send(`User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`, 'text/plain; charset=utf-8');
-      case '/sitemap.xml': return send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${ORIGIN}/</loc></url></urlset>\n`, 'application/xml');
+      case '/sitemap.xml': return send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${ORIGIN}/</loc></url><url><loc>${ORIGIN}/zip</loc></url></urlset>\n`, 'application/xml');
       case `/${INDEXNOW}.txt`: return send(INDEXNOW, 'text/plain');
       default: return new Response('없는 주소예요.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }

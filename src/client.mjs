@@ -1,15 +1,9 @@
 import { PLACES } from './places.mjs';
 import { fill, trimTo } from './fit.mjs';
 import { readExport, toPlain } from './zip.mjs';
+import { store, hit } from './count.mjs';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem('eodi-' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('eodi-' + k, JSON.stringify(v)); } catch {} },
-};
-if (location.hash === '#own') store.set('own', true);
-const hit = (e, more = {}) => { if (!store.get('own') && !navigator.webdriver) navigator.sendBeacon('/hit', JSON.stringify({ e, ...more })); };
-
 const form = $('#mine'), KEYS = ['name', 'url', 'tagline', 'story', 'maker', 'ai', 'en1', 'en2'];
 let edits = store.get('edits', {});
 const done = new Set(store.get('done', []));
@@ -143,14 +137,3 @@ if (saved.en1 || saved.en2) $('.more').open = true;
 show();
 const openHash = () => { const el = document.getElementById(location.hash.slice(1)); if (el?.matches('details')) el.open = true; };
 addEventListener('hashchange', openHash); openHash();
-
-let from = '';
-try { const h = new URL(document.referrer).hostname; if (h !== location.hostname) from = h; } catch {}
-from = new URLSearchParams(location.search).get('from') || from;
-setTimeout(() => {
-  if (document.hidden) return;
-  const today = new Date().toDateString(), last = store.get('seen', '');
-  if (!last) hit('new', { r: from });
-  if (last !== today) { hit('visit', { r: from }); store.set('seen', today); }
-  hit('view');
-}, 2500);

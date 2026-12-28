@@ -63,8 +63,8 @@ await upload('plain.zip');
 assert.match(await txt('#keep-sum'), /9개 중 4개를 골랐어요. 글 속 사진 1장/);
 await (await p.$('#keep')).screenshot({ path: path.join(shots, 'keep.png') });
 const cdp = await p.createCDPSession(); await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dir });
-await p.click('#save'); await p.waitForFunction(() => /저장했어요/.test(document.querySelector('#save-note').textContent)); await new Promise(r => setTimeout(r, 800));
-const saved = fs.readdirSync(dir).find(f => f.normalize('NFC').startsWith('디스콰이엇')), html = fs.readFileSync(path.join(dir, saved), 'utf8');
+await p.click('#save'); await p.waitForFunction(() => /저장했어요/.test(document.querySelector('#save-note').textContent)); let saved; for (let i = 0; i < 50 && !saved; i++) { await new Promise(r => setTimeout(r, 200)); saved = fs.readdirSync(dir).find(f => f.normalize('NFC').startsWith('디스콰이엇') && f.endsWith('.html')); }
+const html = fs.readFileSync(path.join(dir, saved), 'utf8');
 assert.ok(!/secret@example|010-1234|resume|DRAFTBODY|PRIVATEBODY|MEMBERBODY|UNKNOWNBODY|REJECTED|<script|onclick|javascript:/i.test(html), 'nothing private or active');
 assert.ok(/첫 문장이에요/.test(html) && /ARTICLEBODY/.test(html) && /옛 <b>HTML/.test(html) && /<strong>무료/.test(html));
 assert.equal((html.match(/src="data:image\/png/g) || []).length, 4, 'two product pictures, one attachment, one article picture');
@@ -75,6 +75,8 @@ for (const [name, width] of [['phone', 390], ['small', 320]]) {
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ' fits');
   await p.screenshot({ path: path.join(shots, name + '.png'), fullPage: name === 'phone' });
 }
+await p.goto(url + 'zip', { waitUntil: 'networkidle0' }); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.screenshot({ path: path.join(shots, 'zip-phone.png'), fullPage: true });
+await p.setViewport({ width: 1280, height: 800 }); await p.reload({ waitUntil: 'networkidle0' }); await p.screenshot({ path: path.join(shots, 'zip.png') });
 // counting: a script's visit is not counted, a person's is
 assert.equal(db.prepare('SELECT count(*) c FROM hits').get().c, 0);
 await fetch(url + 'hit', { method: 'POST', body: JSON.stringify({ e: 'visit', r: 'threads.net' }), headers: { 'user-agent': 'Mozilla/5.0' } });
