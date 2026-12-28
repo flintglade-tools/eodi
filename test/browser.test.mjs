@@ -83,4 +83,5 @@ await fetch(url + 'hit', { method: 'POST', body: JSON.stringify({ e: 'visit', r:
 await fetch(url + 'hit', { method: 'POST', body: JSON.stringify({ e: 'x' }), headers: { 'user-agent': 'Mozilla/5.0' } });
 assert.deepEqual({ ...db.prepare('SELECT event, detail, n FROM hits').get() }, { event: 'visit', detail: 'threads.net', n: 1 });
 assert.deepEqual(errors.filter(e => !/img\.example\.com|ERR_NAME/.test(e)), []);
-await b.close(); server.close(); console.log('all passed', shots);
+await b.close(); server.close(); if (shots !== dir) console.log('screenshots in', shots);
+fs.rmSync(dir, { recursive: true }); console.log('all passed');
